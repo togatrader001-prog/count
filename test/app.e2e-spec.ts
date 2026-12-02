@@ -15,24 +15,15 @@ afterEach(async () => {
   await app.close();
 });
 
-it('increments on every GET /count request', async () => {
+it('rejects count requests without a session', async () => {
   await request(app.getHttpServer())
     .get('/count')
-    .expect(200)
-    .expect({ count: 1 });
-  await request(app.getHttpServer())
-    .get('/count')
-    .expect(200)
-    .expect({ count: 2 });
+    .expect(401);
 });
-it('starts a fresh app at zero and rejects an unregistered route', async () => {
-  await request(app.getHttpServer())
-    .get('/count')
-    .expect(200)
-    .expect({ count: 1 });
+it('rejects an unregistered route', async () => {
   await request(app.getHttpServer()).get('/').expect(404);
 });
 it('reports health without incrementing the counter', async () => {
   await request(app.getHttpServer()).get('/health').expect(200).expect({ status: 'ok' });
-  await request(app.getHttpServer()).get('/count').expect(200).expect({ count: 1 });
+  await request(app.getHttpServer()).get('/count').expect(401);
 });

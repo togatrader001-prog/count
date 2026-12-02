@@ -3,6 +3,13 @@ dist
 .git
 .env
 .env.*
+**/.env
+**/.env.*
+docs
+learning
+.test-dist
+.vscode
+.tmp
 terraform
 .npm-cache
 *.tfstate
