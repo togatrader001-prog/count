@@ -91,7 +91,7 @@ variable "image_uri" {
 variable "count_rds_image_uri" {
   description = "Tested Count image with PostgreSQL and RDS certificate support."
   type        = string
-  default     = "864902168755.dkr.ecr.us-east-2.amazonaws.com/count@sha256:38cb096252f40716ce67290858c38fd309a42050977e5486160d1a2360b51157"
+  default     = "864902168755.dkr.ecr.us-east-2.amazonaws.com/count@sha256:3b3e8ee6dde0f95bdcd1878f74018cd89a4b804c809dbed8fbe98c20dcda3cc7"
 }
 
 variable "enable_count_rds_deployment" {
