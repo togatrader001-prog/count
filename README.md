@@ -1,6 +1,8 @@
 # Count API
 
-This is Dom's assignment: each `GET /count` call increments one counter and returns its updated value as JSON. Start here before the other examples.
+> Historical lesson: the examples below describe the original `GET /count` assignment. In the current authenticated app, `GET /count/current` reads the signed-in user's count and `POST /count` increments it. The write requires the configured frontend origin; `GET /count` no longer increments.
+
+This is Dom's original assignment: each `GET /count` call incremented one counter and returned its updated value as JSON. The remaining examples describe that earlier version.
 
 ## Run and observe
 

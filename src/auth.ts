@@ -18,6 +18,7 @@ const adapter = drizzleAdapter(db, { provider: 'pg', schema });
 const settings = {
   database: adapter,
   emailAndPassword: { enabled: true },
+  trustedOrigins: process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173'],
 };
 
 export const auth = betterAuth(settings);

@@ -21,7 +21,7 @@ try {
   }
   await import('../dist/main.js');
   const base = 'http://localhost:3000';
-  const anonymous = await fetch(`${base}/count`);
+  const anonymous = await fetch(`${base}/count`, { method: 'POST', headers: { origin: base } });
   if (anonymous.status !== 401) throw new Error('Anonymous count request was not rejected');
   const cookies = [];
   for (const email of emails) {
@@ -39,7 +39,7 @@ try {
     cookies.push(cookie);
   }
   const increment = async (cookie) => {
-    const response = await fetch(`${base}/count`, { headers: { cookie } });
+    const response = await fetch(`${base}/count`, { method: 'POST', headers: { cookie, origin: base } });
     if (!response.ok) throw new Error(`Count request failed with HTTP ${response.status}`);
     return (await response.json()).count;
   };
