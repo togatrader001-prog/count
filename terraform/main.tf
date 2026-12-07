@@ -88,11 +88,26 @@ variable "image_uri" {
   type        = string
 }
 
+variable "count_rds_image_uri" {
+  description = "Tested Count image with PostgreSQL and RDS certificate support."
+  type        = string
+  default     = "864902168755.dkr.ecr.us-east-2.amazonaws.com/count@sha256:38cb096252f40716ce67290858c38fd309a42050977e5486160d1a2360b51157"
+}
+
+variable "enable_count_rds_deployment" {
+  description = "Connect the live Count service to its RDS database."
+  type        = bool
+  default     = true
+}
+
 resource "aws_ecs_cluster" "count" {
   name = "count"
 }
 
 resource "aws_ecs_task_definition" "count" {
+  lifecycle {
+    create_before_destroy = true
+  }
   family                   = "count"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -101,7 +116,7 @@ resource "aws_ecs_task_definition" "count" {
   execution_role_arn       = aws_iam_role.execution.arn
   container_definitions = jsonencode([merge({
     name         = "count"
-    image        = var.image_uri
+    image        = var.enable_count_rds_deployment ? var.count_rds_image_uri : var.image_uri
     essential    = true
     portMappings = [{ containerPort = var.enable_https ? 443 : 3000, protocol = "tcp" }]
     logConfiguration = {
@@ -113,8 +128,6 @@ resource "aws_ecs_task_definition" "count" {
       }
     }
     }, jsondecode(var.enable_https ? jsonencode({
-      environment = [{ name = "PORT", value = "443" }]
-      secrets     = [{ name = "COUNT_TLS_BUNDLE", valueFrom = aws_secretsmanager_secret.tls_bundle.arn }]
       healthCheck = {
         command     = ["CMD-SHELL", "node -e \"require('https').get({hostname:'127.0.0.1',port:443,path:'/health',rejectUnauthorized:false},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))\""]
         interval    = 30
@@ -122,7 +135,20 @@ resource "aws_ecs_task_definition" "count" {
         retries     = 3
         startPeriod = 30
       }
-  }) : "{}"))])
+    }) : "{}"), {
+    environment = concat(var.enable_https ? [{ name = "PORT", value = "443" }] : [], var.enable_count_rds_deployment ? [
+      { name = "PGHOST", value = aws_db_instance.count[0].address },
+      { name = "PGPORT", value = "5432" },
+      { name = "PGDATABASE", value = "countdb" },
+      { name = "PGUSER", value = "count_app" },
+      { name = "COUNT_PG_CA_FILE", value = "/app/certs/rds-us-east-2-bundle.pem" },
+      { name = "BETTER_AUTH_URL", value = "https://count.trendpointlabs.com" }
+    ] : [])
+    secrets = concat(var.enable_https ? [{ name = "COUNT_TLS_BUNDLE", valueFrom = aws_secretsmanager_secret.tls_bundle.arn }] : [], var.enable_count_rds_deployment ? [
+      { name = "PGPASSWORD", valueFrom = "${aws_secretsmanager_secret.count_db_runtime[0].arn}:password::" },
+      { name = "BETTER_AUTH_SECRET", valueFrom = "${aws_secretsmanager_secret.count_auth[0].arn}:secret::" }
+    ] : [])
+  })])
 }
 
 resource "aws_ecs_service" "count" {
@@ -136,5 +162,5 @@ resource "aws_ecs_service" "count" {
     security_groups  = [aws_security_group.count.id]
     assign_public_ip = true
   }
-  depends_on = [aws_iam_role_policy_attachment.execution]
+  depends_on = [aws_iam_role_policy_attachment.execution, aws_iam_role_policy.count_execution_runtime_secrets]
 }
